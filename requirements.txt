@@ -1,0 +1,6 @@
+# PyTorch with CUDA is required for Labs 2-5. Install the build that matches your
+# CUDA driver from https://pytorch.org/get-started/locally/ ; e.g. on Linux:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+torch>=2.1
+matplotlib>=3.7
+pytest>=7

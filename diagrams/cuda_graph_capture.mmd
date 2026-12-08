@@ -1,0 +1,9 @@
+%% Capture -> instantiate -> replay lifecycle (PyTorch)
+flowchart LR
+    A["Allocate static buffers"] --> B["Warm up on side stream<br/>(cuBLAS + allocator setup)"]
+    B --> C["Capture<br/>with torch.cuda.graph(g):"]
+    C --> D["Instantiate<br/>executable graph"]
+    D --> E["static_in.copy_(new)"]
+    E --> F["g.replay()"]
+    F --> H["read static_out"]
+    H --> E

@@ -1,0 +1,2 @@
+source,experiment,note
+,,No results yet. Run the labs on an NVIDIA GPU then: python benchmarks/plot_results.py (overwrites this file)

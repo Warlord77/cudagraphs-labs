@@ -1,0 +1,17 @@
+%% CPU -> CUDA runtime -> GPU: eager launches vs one graph launch
+flowchart LR
+    subgraph CPU["CPU (Python + PyTorch)"]
+        E1[op 1] --> E2[op 2] --> E3[op 3] --> E4[... op N]
+    end
+    subgraph RT["CUDA runtime / driver"]
+        Q[(stream queue)]
+    end
+    subgraph GPU
+        K1[kernel 1] --> K2[kernel 2] --> K3[kernel 3] --> K4[... kernel N]
+    end
+    E1 -- launch --> Q
+    E2 -- launch --> Q
+    E3 -- launch --> Q
+    E4 -- launch --> Q
+    Q --> K1
+    G[graph.replay] -. "1 launch for all N kernels" .-> Q

@@ -1,0 +1,12 @@
+%% Simplified vLLM-style dispatch (Lab 6)
+flowchart TD
+    S["Scheduler output<br/>tokens per request"] --> D["BatchDescriptor<br/>num_tokens, num_reqs, uniform"]
+    D --> U{"Uniform decode?<br/>(same short query len)"}
+    U -- yes --> A{"Attention backend<br/>supports full graph?"}
+    A -- yes --> R{"num_reqs <= largest<br/>decode graph?"}
+    R -- yes --> FULL["FULL graph<br/>pad requests to bucket"]
+    U -- no --> T{"num_tokens <= largest<br/>token graph?"}
+    A -- no --> T
+    R -- no --> T
+    T -- yes --> PW["PIECEWISE graphs<br/>pad tokens; attention eager"]
+    T -- no --> EAGER["NONE<br/>eager fallback"]
