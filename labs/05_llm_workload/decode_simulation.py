@@ -59,6 +59,47 @@ class DecodeGraphRunner:
         return self.outs[b][:n]
 
 
+def count_kernels(model, cfg) -> int | None:
+    """GPU kernels launched by one eager batch-1 decode step, via the profiler."""
+    try:
+        from torch.profiler import ProfilerActivity, profile
+        x = torch.randn(1, cfg.hidden, device="cuda")
+        lens = torch.tensor([cfg.max_len // 2], device="cuda")
+        with torch.no_grad():
+            model.decode(x, lens)
+            torch.cuda.synchronize()
+            with profile(activities=[ProfilerActivity.CUDA]) as prof:
+                model.decode(x, lens)
+                torch.cuda.synchronize()
+        return sum(1 for e in prof.events() if e.device_type.name == "CUDA")
+    except Exception:          # profiler unavailable: skip the count, keep the lab running
+        return None
+
+
+def explain(rows, kernels, cfg) -> None:
+    """Interpret this run's numbers instead of assuming a particular GPU."""
+    med = {(r["batch_size"], r["mode"]): r["median_us"] for r in rows}
+    e1, g1 = med[(1, "eager")], med[(1, "graph")]
+    e16 = med[(16, "eager")]
+    saved = e1 - g1
+    print()
+    if kernels:
+        print(f"One batch-1 decode step launched {kernels} GPU kernels "
+              f"(~{kernels / cfg.layers:.0f} per layer x {cfg.layers} layers).")
+    print(f"At batch 1 the graph removed {saved:.0f} us of a {e1:.0f} us step "
+          f"({saved / e1:.0%} of it was launch overhead).")
+    print(f"Eager latency went from {e1:.0f} us at batch 1 to {e16:.0f} us at batch 16 "
+          f"({e16 / e1:.1f}x for 16x the tokens).")
+    if saved / e1 >= 0.5:
+        print("Most of the step was the GPU waiting on the CPU, so the graph gives a large win.")
+    else:
+        print("Most of the step was real GPU work (the graph time is roughly the GPU's own time),")
+        print("so the graph only removes the launch gaps. On this GPU the toy model's fp32 weight")
+        print("reads cost more than its launches. A GPU with more memory bandwidth, or a smaller")
+        print("model, shifts the balance back toward launch overhead and a bigger speedup.")
+    print("Compare with Lab 5a: the gain shrinks there too, as compute per step grows.")
+
+
 def main() -> None:
     require_cuda("Lab 5b")
     env = print_environment()
@@ -88,10 +129,7 @@ def main() -> None:
         for mode, st in (("eager", eager), ("graph", graph)):
             rows.append({"experiment": "decode", "batch_size": n, "bucket": b, "mode": mode, **st.row()})
 
-    print("\nCompare with Lab 5a: decode speedups stay large because each step is tiny")
-    print(f"({cfg.layers} layers x ~12 kernels, one token per request), so launches dominate.")
-    print("Notice that eager latency barely moves from batch 1 to 16: the GPU is mostly idle,")
-    print("waiting on the CPU. That idle time is what the graph removes.")
+    explain(rows, count_kernels(model, cfg), cfg)
     write_csv("decode", rows, env)
     print("Next: python labs/05_llm_workload/mixed_batch.py")
 

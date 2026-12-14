@@ -103,6 +103,21 @@ What to expect (verify on your hardware):
 
 Don't assume graphs always win. That's the point of measuring.
 
+### One measured run: NVIDIA GB10 (DGX Spark)
+
+The CSVs and charts from this run are in [`benchmarks/results/`](benchmarks/results) and [`benchmarks/plots/`](benchmarks/plots). Your numbers will differ.
+
+| Lab | Result on GB10 |
+|---|---|
+| 2 · launch overhead | ~3.5 µs per launch; 1,000 tiny kernels take 3,519 µs vs 10.6 µs as one kernel |
+| 3 · graph replay, small tensors | 3.5x (30 ops: 107.6 µs eager, 31.1 µs graph); capture pays off after 2–5 replays |
+| 3 · graph replay, medium tensors | ~1.6x, and p99 drops (30 ops: 204 µs → 66 µs) |
+| 3 · graph replay, large tensors | ~1.0x (0.99–1.01x across runs): the GPU is busy anyway |
+| 4 · graph buckets | 11 graphs captured in 8 ms; shared pool 66 MB vs separate pools 86 MB |
+| 5a · prefill | 1.25x at S=1, falling to 1.05x at S=512 |
+| 5b · decode | 1.05–1.23x. GB10 is weight-read bound on the toy model, so launches are only ~18% of a batch-1 step |
+| 6 · dispatch trace | 77.6% FULL, 15.0% PIECEWISE, 7.4% eager; 1.1% padding overhead |
+
 ## The vLLM connection
 
 Lab 6 builds a toy version of the decision vLLM makes on every step:
@@ -152,7 +167,7 @@ The toy model has random weights and no tokenizer. It exists to make the *shape*
 - Timing uses CUDA events around each call, after a warm-up. One sample = CPU submission + GPU execution of one call (`labs/common.py::time_cuda`).
 - Every benchmark reports median, p90 and p99 over 100–300 samples (override with `ITERS`).
 - Results go to `benchmarks/results/*.csv`, tagged with GPU name, PyTorch and CUDA versions. `plot_results.py` charts them and rolls them into `benchmarks/benchmark_results.csv`.
-- **No numbers in this repo are measured claims** until you run the labs. Commit your `benchmarks/results/` and `benchmarks/plots/` to publish a run.
+- The committed results come from one GB10 run (table above). Treat them as one data point, not a benchmark of the GPU. Commit your own `benchmarks/results/` and `benchmarks/plots/` to publish another run.
 
 ### Tested versions
 
@@ -160,7 +175,7 @@ The toy model has random weights and no tokenizer. It exists to make the *shape*
 |---|---|---|
 | Python | 3.12 | all |
 | PyTorch | 2.15 (CPU build, macOS arm64) | CPU paths, test suite, plotting |
-| NVIDIA GPU run | *pending* | Labs 2–5 GPU paths. Add your GPU, driver and CUDA version here after the first run. |
+| NVIDIA GPU run | NVIDIA GB10 (DGX Spark, aarch64), driver 580.178.04, CUDA 13.0, PyTorch 2.14.1+cu130, Python 3.12.3 | All labs, test suite, plotting |
 
 ## Repository layout
 
@@ -184,11 +199,11 @@ cuda-graphs-lab/
 
 | Milestone | Deliverable | Status |
 |---|---|---|
-| 1 | GPU execution and launch overhead experiments | code done, needs GPU run |
-| 2 | CUDA Graph capture/replay benchmark | code done, needs GPU run |
+| 1 | GPU execution and launch overhead experiments | done, run on GB10 |
+| 2 | CUDA Graph capture/replay benchmark | done, run on GB10 |
 | 3 | Charts and reproducible benchmark instructions | done |
-| 4 | Dynamic shapes and graph buckets | code done, needs GPU run |
-| 5 | Prefill/decode simulation | code done, needs GPU run |
+| 4 | Dynamic shapes and graph buckets | done, run on GB10 |
+| 5 | Prefill/decode simulation | done, run on GB10 |
 | 6 | Miniature vLLM-style dispatcher | done (CPU) |
 
 Ideas for later: a real piecewise capture (graphs around an eager attention call), `torch.compile(mode="reduce-overhead")` comparison, Nsight Systems traces of eager vs replay.

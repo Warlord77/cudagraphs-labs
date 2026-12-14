@@ -1,0 +1,15 @@
+experiment,num_ops,variant,median_us,p90_us,p99_us,mean_us,samples,gpu,torch,cuda
+launch_overhead,1,many_small,8.42,8.64,9.89,8.48,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,1,one_large,8.13,8.45,8.7,8.58,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,10,many_small,42.13,42.82,43.9,41.72,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,10,one_large,8.22,8.96,13.7,8.52,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,50,many_small,181.74,184.06,187.23,181.83,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,50,one_large,8.13,8.26,8.8,8.14,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,100,many_small,357.92,360.74,363.3,357.99,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,100,one_large,8.35,8.64,18.66,8.61,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,250,many_small,883.49,889.34,895.58,883.78,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,250,one_large,8.61,8.7,9.54,8.58,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,500,many_small,1767.84,1779.07,1791.97,1768.08,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,500,one_large,8.51,8.64,10.11,8.51,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,1000,many_small,3518.86,3547.9,3581.02,3521.59,200,NVIDIA GB10,2.14.1+cu130,13.0
+launch_overhead,1000,one_large,10.62,10.72,10.82,10.6,200,NVIDIA GB10,2.14.1+cu130,13.0

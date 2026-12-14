@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import gc
 import random
 import sys
 import time
@@ -145,9 +146,17 @@ def gpu_part(max_size: int) -> None:
     # --- memory vs number of graphs, shared vs separate pools
     banner("Graph memory as buckets are added")
     rows = []
-    for shared in (True, False):
-        torch.cuda.empty_cache()
+    # The first capture in a process pays one-off costs (cuBLAS workspace, allocator
+    # setup). Pay them on a throwaway run so neither measured config absorbs them.
+    warm = BucketedRunner(shared_pool=False)
+    warm.capture_all()
+    del warm
+    gc.collect()
+    final_mb = {}
+    for shared in (False, True):
+        gc.collect()
         torch.cuda.synchronize()
+        torch.cuda.empty_cache()
         base = torch.cuda.memory_reserved()
         mem_rows = []
 
@@ -158,13 +167,19 @@ def gpu_part(max_size: int) -> None:
         r = BucketedRunner(shared_pool=shared)
         r.capture_all(on_each=record)
         rows += mem_rows
+        final_mb[shared] = mem_rows[-1]["reserved_mb"]
         print(f"{'shared pool' if shared else 'separate pools':<15} {len(sizes)} graphs -> "
-              f"{mem_rows[-1]['reserved_mb']:.1f} MB extra reserved")
+              f"{final_mb[shared]:.1f} MB extra reserved")
         if shared:
             runner = r
         else:
             del r
-    print("Largest-first into one pool: smaller graphs reuse the biggest graph's workspace.")
+    if final_mb[True] < final_mb[False]:
+        print(f"Largest-first into one pool saved {final_mb[False] - final_mb[True]:.1f} MB here: "
+              "smaller graphs reuse the biggest graph's workspace.")
+    else:
+        print("The shared pool did not save memory on this run. The allocator reserves in large "
+              "blocks, so with small activations the difference can vanish into rounding.")
 
     banner("Capture time per bucket")
     for b in sorted(runner.capture_ms):

@@ -21,10 +21,12 @@ Capturing many buckets costs memory. Capturing them **largest first into one sha
 | Tokens per request | the whole prompt (1 to thousands) | exactly 1 |
 | Step shape described by | every request's prompt length | just the batch size |
 | Bottleneck | compute (lots of math per weight read) | memory bandwidth and, at small batch, **CPU launches** |
-| CUDA Graph benefit | small, and shrinks as prompts grow | large |
+| CUDA Graph benefit | small, and shrinks as prompts grow | large when the step is launch-bound; smaller when weight reads dominate (see Lab 5b) |
 | Number of distinct shapes | effectively unbounded | bounded by max batch size |
 
 Decode is the shape CUDA Graphs were made for: one number describes the step, and every step looks like every other step at that batch size. Lab 5b captures one graph per decode bucket and measures the gain. Lab 5a shows the gain shrinking for prefill as the prompt grows.
+
+How big the decode gain is depends on whether the step is launch-bound. The graph removes launch gaps and nothing else, so the speedup is roughly launch time divided by total step time. On an NVIDIA GB10 (DGX Spark), one batch-1 decode step of the toy model launched 160 kernels and took 1,427 µs eager vs 1,164 µs as a graph: 1.23x. The graph saved 263 µs, which is about 160 launches at the ~3.5 µs per launch that Lab 2 measured. The rest was the GPU reading about 100 MB of fp32 weights over GB10's LPDDR5x memory. A GPU with HBM finishes those reads far faster, so the same launches become a bigger share of the step and the speedup grows. Lab 5b prints which case your GPU is in.
 
 ## Mixed batches
 
