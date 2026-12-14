@@ -1,4 +1,4 @@
-# cuda-graphs-lab
+# cudagraphs-labs
 
 **Learn how CUDA Graphs cut GPU launch overhead, from a simple PyTorch experiment to a miniature vLLM-style graph dispatcher.**
 
@@ -48,7 +48,7 @@ Read along: [docs/01](docs/01-cpu-gpu-execution.md) · [02](docs/02-kernel-launc
 ## Quick start
 
 ```bash
-git clone https://github.com/Warlord77/cuda-graphs-lab.git && cd cuda-graphs-lab
+git clone https://github.com/Warlord77/cudagraphs-labs.git && cd cudagraphs-labs
 python -m venv .venv && source .venv/bin/activate
 
 # GPU machines: install the CUDA build of torch that matches your driver first,
@@ -194,7 +194,7 @@ The toy model has random weights and no tokenizer. It exists to make the *shape*
 ## Repository layout
 
 ```
-cuda-graphs-lab/
+cudagraphs-labs/
 ├── docs/                     concepts, one file per stage
 ├── labs/
 │   ├── common.py             timing, stats, CSV, GPU checks
