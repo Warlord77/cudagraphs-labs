@@ -2,7 +2,7 @@
 
 **Learn how CUDA Graphs cut GPU launch overhead, from a simple PyTorch experiment to a miniature vLLM-style graph dispatcher.**
 
-Six hands-on labs. Each one is a small Python script you can read in a few minutes and run in a few seconds. The docs explain the ideas, and the labs let you prove them on your own hardware.
+Six hands-on labs. Each one is a small Python script you can read in a few minutes. Most run in seconds; the core benchmark (`graph_replay.py`) takes about 3 minutes, and the full set about 4 minutes on a GB10. The docs explain the ideas, and the labs let you prove them on your own hardware.
 
 > 📝 Companion article: *[Substack link: add when published]*
 
@@ -48,9 +48,15 @@ Read along: [docs/01](docs/01-cpu-gpu-execution.md) · [02](docs/02-kernel-launc
 ## Quick start
 
 ```bash
-git clone <this repo> && cd cuda-graphs-lab
+git clone https://github.com/Warlord77/cuda-graphs-lab.git && cd cuda-graphs-lab
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt          # install a CUDA build of torch first on GPU machines
+
+# GPU machines: install the CUDA build of torch that matches your driver first,
+# e.g. CUDA 13.x (also works on aarch64 / DGX Spark):
+pip install torch --index-url https://download.pytorch.org/whl/cu130
+pip install -r requirements.txt
+
+pytest                                   # 19 CPU tests, under a second
 
 # The core experiment (NVIDIA GPU)
 python labs/03_cuda_graphs/graph_replay.py
@@ -117,6 +123,14 @@ The CSVs and charts from this run are in [`benchmarks/results/`](benchmarks/resu
 | 5a · prefill | 1.25x at S=1, falling to 1.05x at S=512 |
 | 5b · decode | 1.05–1.23x. GB10 is weight-read bound on the toy model, so launches are only ~18% of a batch-1 step |
 | 6 · dispatch trace | 77.6% FULL, 15.0% PIECEWISE, 7.4% eager; 1.1% padding overhead |
+
+The decode row is the one to read carefully. A graph only removes the time the GPU sits idle waiting for the CPU to launch the next kernel. On GB10 the toy model spends most of a decode step reading ~100 MB of fp32 weights. While the GPU is busy with that, the CPU's 160 launches (~3.5 µs each) mostly overlap with it, so the graph only recovers the 263 µs where the GPU sat waiting: 18% of the step. On a GPU with HBM the weight reads shrink and the same launches dominate. `decode_simulation.py` prints which case your GPU is in.
+
+![Latency vs number of ops, eager vs graph, on GB10](benchmarks/plots/latency_vs_ops.png)
+
+![Graph memory: shared vs separate pools on GB10](benchmarks/plots/memory_vs_graphs.png)
+
+More charts: [launch overhead](benchmarks/plots/launch_overhead.png) · [eager vs graph](benchmarks/plots/eager_vs_graph.png) · [capture vs replay](benchmarks/plots/capture_vs_replay.png) · [latency vs batch](benchmarks/plots/latency_vs_batch.png) · [prefill speedup](benchmarks/plots/prefill_speedup.png)
 
 ## The vLLM connection
 
@@ -190,7 +204,7 @@ cuda-graphs-lab/
 │   ├── 04_dynamic_shapes/    batch_shapes, graph_buckets
 │   ├── 05_llm_workload/      tiny_llm, prefill_/decode_simulation, mixed_batch
 │   └── 06_vllm_dispatch/     batch_descriptor, graph_manager, dispatch_demo
-├── benchmarks/               results/, plot_results.py, benchmark_results.csv
+├── benchmarks/               results/ (CSVs), plots/ (PNGs), plot_results.py, benchmark_results.csv
 ├── diagrams/                 Mermaid sources
 └── tests/                    CPU-only tests
 ```
